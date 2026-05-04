@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Birthday Messages</title>
+
+<style>
+body {
+    margin: 0;
+    background: linear-gradient(135deg, #f7d6e0, #f0f2f5);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 50px;
+    font-family: Arial, sans-serif;
+    font-style: italic;
+    font-weight: bold;
+    overflow-x: hidden;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.25);
+}
+
+/* 💖 hearts */
+.floating-hearts {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.floating-hearts span {
+    position: absolute;
+    bottom: -50px;
+    font-size: 18px;
+    animation: floatUp 6s linear infinite;
+    opacity: 0.8;
+}
+
+@keyframes floatUp {
+    0% { transform: translateY(0); opacity: 0; }
+    20% { opacity: 1; }
+    100% { transform: translateY(-110vh); opacity: 0; }
+}
+
+/* 🔒 lock */
+#lockScreen {
+    position: fixed;
+    inset: 0;
+    background: #b9005d;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+}
+
+.lock-box {
+    background: white;
+    padding: 30px;
+    border-radius: 20px;
+    width: 300px;
+    text-align: center;
+}
+
+/* shake */
+@keyframes shake {
+    0% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-6px); }
+    80% { transform: translateX(6px); }
+    100% { transform: translateX(0); }
+}
+
+.shake {
+    animation: shake 0.35s ease;
+}
+
+/* 💌 card */
+.message-box {
+    width: 40%;
+    max-width: 500px;
+    min-width: 280px;
+    background: linear-gradient(145deg, rgba(185,0,93,0.95), rgba(155,0,78,0.95));
+    color: white;
+    padding: 35px;
+    border-radius: 25px;
+    position: relative;
+    z-index: 10;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.25),
+                0 0 25px rgba(255,105,180,0.25);
+}
+
+h2 {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+input, textarea {
+    width: 100%;
+    margin-bottom: 15px;
+    padding: 12px;
+    border-radius: 12px;
+    border: none;
+    outline: none;
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(90deg, #83abe7, #a6c8ff);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.7;
+}
+
+/* error */
+#errorMsg {
+    margin-top: 10px;
+    color: #ffffff;
+    text-align: center;
+    font-size: 15px;
+    min-height: 20px;
+    font-weight: bold;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+}
+
+/* 💖 MERCI POPUP (FIXED) */
+#popupScreen {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10000;
+
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.4s ease;
+}
+
+#popupScreen.show {
+    opacity: 1;
+    pointer-events: all;
+}
+
+.popup-box {
+    background: white;
+    padding: 30px 25px;
+    border-radius: 20px;
+    text-align: center;
+    animation: pop 0.4s ease;
+}
+
+.popup-box h1 {
+    color: #b9005d;
+}
+
+@keyframes pop {
+    from { transform: scale(0.6); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- 💖 hearts -->
+<div class="floating-hearts"></div>
+
+<!-- 🔒 LOCK -->
+<div id="lockScreen">
+    <div class="lock-box">
+        <h2>🔒enter password</h2>
+        <input type="password" id="passwordInput" placeholder="••••••">
+        <button onclick="checkPassword()">Unlock 💖</button>
+    </div>
+</div>
+
+<!-- 💖 MERCI POPUP -->
+<div id="popupScreen">
+    <div class="popup-box">
+        <h1>merci 💖</h1>
+        <p> your message has been received</p>
+    </div>
+</div>
+
+<!-- 💌 FORM -->
+<div class="message-box">
+
+<h2>Leave me a Message here sweety💖🎂</h2>
+
+<input id="senderName" placeholder="Your name">
+<textarea id="messageText" placeholder="your message here..."></textarea>
+
+<button id="sendBtn">Send Message</button>
+
+<div id="errorMsg"></div>
+
+</div>
+
+<!-- 🎉 confetti -->
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "jana-birthday.firebaseapp.com",
+    projectId: "jana-birthday",
+    storageBucket: "jana-birthday.appspot.com",
+    messagingSenderId: "YOUR_ID",
+    appId: "YOUR_APP_ID"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+/* 🔒 password */
+function checkPassword() {
+    const input = document.getElementById("passwordInput");
+    const box = document.querySelector(".lock-box");
+
+    if (input.value.trim() === "love") {
+        document.getElementById("lockScreen").style.display = "none";
+    } else {
+        input.value = "";
+        input.placeholder = "Wrong password 💔";
+
+        box.classList.remove("shake");
+        void box.offsetWidth;
+        box.classList.add("shake");
+    }
+}
+window.checkPassword = checkPassword;
+
+/* 💌 SEND */
+document.getElementById("sendBtn").onclick = async function () {
+
+    const btn = document.getElementById("sendBtn");
+
+    const name = document.getElementById("senderName").value.trim();
+    const text = document.getElementById("messageText").value.trim();
+    const error = document.getElementById("errorMsg");
+
+    error.innerText = "";
+
+    if (!name && !text) {
+        error.innerText = " Please enter your name and message 💖";
+        return;
+    }
+
+    if (!name) {
+        error.innerText = " Please enter your name 💖";
+        return;
+    }
+
+    if (!text) {
+        error.innerText = " Please enter your message 💖";
+        return;
+    }
+
+    btn.innerText = "Sending... ⏳";
+    btn.disabled = true;
+
+    try {
+
+        await addDoc(collection(db, "messages"), {
+            name: name,
+            message: text,
+            time: Date.now()
+        });
+
+        confetti({
+            particleCount: 150,
+            spread: 90,
+            origin: { y: 0.6 }
+        });
+
+        // 💖 FIXED POPUP
+        const popup = document.getElementById("popupScreen");
+
+        popup.classList.add("show");
+
+        setTimeout(() => {
+            popup.classList.remove("show");
+        }, 2500);
+
+        document.getElementById("senderName").value = "";
+        document.getElementById("messageText").value = "";
+
+        btn.innerText = "Sent 💖";
+
+        setTimeout(() => {
+            btn.innerText = "Send Message";
+            btn.disabled = false;
+        }, 1200);
+
+    } catch (e) {
+        error.innerText = "⚠️ Error sending message. Please try again.";
+        btn.innerText = "Send Message";
+        btn.disabled = false;
+    }
+};
+
+/* 💖 hearts */
+setInterval(() => {
+    const h = document.createElement("span");
+    h.innerText = "💖";
+    h.style.left = Math.random() * 100 + "vw";
+    h.style.fontSize = (12 + Math.random() * 20) + "px";
+    document.querySelector(".floating-hearts").appendChild(h);
+    setTimeout(() => h.remove(), 6000);
+}, 300);
+
+</script>
+
+</body>
+</html>
